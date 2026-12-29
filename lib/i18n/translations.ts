@@ -92,7 +92,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'step3.danalButton': 'Issue Virtual Account',
 
     // Landing Page
-    'landing.guideTitle': 'How it works',
     'landing.title': 'What would you like to do?',
     'landing.depositButton': 'Deposit Request',
     'landing.depositDesc': 'Submit a new OTC Banking deposit request',
@@ -253,7 +252,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'step3.danalButton': '가상계좌 발급받기',
 
     // Landing Page
-    'landing.guideTitle': '입금 진행 순서',
     'landing.title': '무엇을 도와드릴까요?',
     'landing.depositButton': '입금 신청',
     'landing.depositDesc': '새로운 OTC 뱅킹 입금을 신청합니다',
@@ -414,7 +412,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'step3.danalButton': 'バーチャル口座を発行',
 
     // Landing Page
-    'landing.guideTitle': '入金の流れ',
     'landing.title': 'ご用件をお選びください',
     'landing.depositButton': '入金申請',
     'landing.depositDesc': '新規のOTC Banking入金を申請します',
@@ -575,7 +572,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'step3.danalButton': '申请虚拟账户',
 
     // Landing Page
-    'landing.guideTitle': '存款流程',
     'landing.title': '请选择您需要的服务',
     'landing.depositButton': '存款申请',
     'landing.depositDesc': '提交新的 OTC Banking 存款申请',

@@ -1,9 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /**
- * OTC Banking v2 전용 선 아이콘 (직접 그림). viewBox 24, 둥근 선, 글자색(currentColor).
- * 예전에 쓰던 lucide-react 와 같은 사용법(size, strokeWidth, className, style)이라 import 경로만 바꾸면 된다.
- * 뜻이 있는 곳(펼치기, 돌아가기, 줄 전체가 버튼인 메뉴)에만 쓰고 장식으로 넣지 않는다.
+ * OTC Banking v2 전용 아이콘 (직접 그림).
+ *
+ * 1) 선 아이콘 (Check, Copy, Search …): 버튼 안 작은 기능 아이콘. viewBox 24, 둥근 선, 글자색(currentColor).
+ *    예전에 쓰던 lucide-react 와 같은 사용법(size, strokeWidth, className, style)이라 import 경로만 바꾸면 된다.
+ * 2) 그림 아이콘 (GraphicIcon): 로고, 첫 화면, 진행 순서, 완료, 입금 계좌, 빈 목록에 쓰는 면 채움 듀오톤 그림.
+ *    viewBox 32. 파랑 단계는 globals.css 의 --gi-1 ~ --gi-5, 파란 바탕 위에서는 부모에 .on-brand 를 붙이면 흰 계열로 바뀐다.
  */
 
 type LineIconProps = {
@@ -137,3 +140,142 @@ export const AlertCircle = lineIcon(
 );
 
 /* ── 그림 아이콘 (면 채움 듀오톤) ───────────────────── */
+
+const G1 = "var(--gi-1)"; // 진한 파랑
+const G2 = "var(--gi-2)";
+const G3 = "var(--gi-3)";
+const G4 = "var(--gi-4)";
+const G5 = "var(--gi-5)"; // 가장 연한 파랑
+const Y = "var(--gi-accent)"; // 노랑 포인트
+const N = "#111a2e";
+const W = "#ffffff";
+
+const stroke = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+const GRAPHICS = {
+  // 은행 건물 (로고, 첫 화면, 입금하실 계좌)
+  bank: (
+    <>
+      <path d="M16 2.8 3.2 9.4v2.8h25.6V9.4L16 2.8Z" fill={G2} />
+      <circle cx="16" cy="8.4" r="1.7" fill={G5} />
+      <rect x="5.6" y="13.6" width="3.2" height="9.4" rx="1.2" fill={G3} />
+      <rect x="11.2" y="13.6" width="3.2" height="9.4" rx="1.2" fill={G3} />
+      <rect x="17.6" y="13.6" width="3.2" height="9.4" rx="1.2" fill={G3} />
+      <rect x="23.2" y="13.6" width="3.2" height="9.4" rx="1.2" fill={G3} />
+      <rect x="3.2" y="23.6" width="25.6" height="3" rx="1.5" fill={G1} />
+      <rect x="1.8" y="27.4" width="28.4" height="2.2" rx="1.1" fill={G4} />
+    </>
+  ),
+  // 입금 신청: 지폐 + 노란 내려받기 표시
+  deposit: (
+    <>
+      <rect x="2.6" y="6.4" width="22.4" height="14.6" rx="2.6" fill={G2} />
+      <rect x="2.6" y="6.4" width="22.4" height="14.6" rx="2.6" fill="none" stroke={G4} strokeWidth="1.2" />
+      <circle cx="13.8" cy="13.7" r="3.6" fill={G4} />
+      <rect x="5.8" y="9.4" width="3.4" height="2" rx="1" fill={G4} />
+      <rect x="18.4" y="16" width="3.4" height="2" rx="1" fill={G4} />
+      <circle cx="24.2" cy="23.2" r="6.6" fill={Y} />
+      <path d="M24.2 19.8v6.4M21.4 23.6l2.8 2.8 2.8-2.8" stroke={N} strokeWidth="1.8" {...stroke} />
+    </>
+  ),
+  // 신청 조회: 영수증 + 돋보기
+  lookup: (
+    <>
+      <path d="M5 4.6A2.6 2.6 0 0 1 7.6 2h12.8A2.6 2.6 0 0 1 23 4.6v22.2l-2.7-1.7-2.7 1.7-2.6-1.7-2.7 1.7-2.6-1.7-2.7 1.7L5 25.1V4.6Z" fill={G5} />
+      <rect x="8.6" y="7" width="10.4" height="2.2" rx="1.1" fill={G2} />
+      <rect x="8.6" y="11.6" width="7" height="2" rx="1" fill={G3} />
+      <rect x="8.6" y="15.6" width="5" height="2" rx="1" fill={G3} />
+      <circle cx="21.2" cy="20.2" r="6.2" fill={G1} />
+      <circle cx="21.2" cy="20.2" r="3.4" fill={W} />
+      <path d="m25.6 24.6 3.4 3.4" stroke={G1} strokeWidth="2.8" {...stroke} />
+    </>
+  ),
+  // 진행 1: 정보 입력 (서류판 + 연필)
+  form: (
+    <>
+      <rect x="4.4" y="4.8" width="18.4" height="23.6" rx="3" fill={G4} />
+      <rect x="9.4" y="2.6" width="8.4" height="4.6" rx="1.6" fill={G2} />
+      <rect x="8.2" y="11.4" width="11" height="2.1" rx="1.05" fill={W} />
+      <rect x="8.2" y="16" width="7.4" height="2.1" rx="1.05" fill={W} />
+      <rect x="8.2" y="20.6" width="5" height="2.1" rx="1.05" fill={W} />
+      <path d="M27.8 13.2a2.1 2.1 0 0 1 0 3L19.2 24.8l-4.1 1.1 1.1-4.1 8.6-8.6a2.1 2.1 0 0 1 3 0Z" fill={Y} />
+      <path d="m16.2 21.8-1.1 4.1 4.1-1.1-3-3Z" fill={N} />
+    </>
+  ),
+  // 진행 2: 확인 (서류 + 체크 배지)
+  confirm: (
+    <>
+      <rect x="3.6" y="2.8" width="19.2" height="24.4" rx="3" fill={G5} />
+      <rect x="7.6" y="7.6" width="11.2" height="2.2" rx="1.1" fill={G2} />
+      <rect x="7.6" y="12.2" width="8" height="2" rx="1" fill={G3} />
+      <rect x="7.6" y="16.4" width="5.6" height="2" rx="1" fill={G3} />
+      <circle cx="23" cy="22.4" r="7" fill={G1} />
+      <path d="m19.8 22.4 2.3 2.3 4.2-4.5" stroke={W} strokeWidth="2.2" {...stroke} />
+    </>
+  ),
+  // 진행 3: 입금하실 계좌 (통장 + 원화 동전)
+  account: (
+    <>
+      <rect x="3" y="4.6" width="20.4" height="23.4" rx="2.6" fill={G2} />
+      <rect x="3" y="4.6" width="4.6" height="23.4" rx="2.3" fill={G1} />
+      <rect x="10.6" y="9.6" width="9" height="2.1" rx="1.05" fill={G4} />
+      <rect x="10.6" y="14" width="6" height="2.1" rx="1.05" fill={G4} />
+      <circle cx="23.8" cy="22.6" r="6.8" fill={Y} />
+      <path d="m20.6 20 1.5 5.2 1.7-4 1.7 4 1.5-5.2M20.3 22.3h7" stroke={N} strokeWidth="1.4" {...stroke} />
+    </>
+  ),
+  // 완료
+  success: (
+    <>
+      <circle cx="16" cy="16" r="13.4" fill={G5} />
+      <circle cx="16" cy="16" r="9.6" fill={G1} />
+      <path d="m11.7 16.2 3 3 5.7-6" stroke={W} strokeWidth="2.5" {...stroke} />
+    </>
+  ),
+  // 빈 목록: 받침 위 서류
+  empty: (
+    <>
+      <rect x="8" y="3" width="16" height="15.6" rx="2.2" fill={G5} />
+      <rect x="11" y="7" width="10" height="2" rx="1" fill={G3} />
+      <rect x="11" y="11" width="7" height="2" rx="1" fill={G3} />
+      <path d="M3 16.4h7.6a5.4 5.4 0 0 0 10.8 0H29V25a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8.6Z" fill={G2} />
+    </>
+  ),
+  // 안내
+  info: (
+    <>
+      <circle cx="16" cy="16" r="12.6" fill={G5} />
+      <circle cx="16" cy="11.2" r="1.7" fill={G1} />
+      <rect x="14.6" y="14.2" width="2.8" height="8.4" rx="1.4" fill={G1} />
+    </>
+  ),
+} as const;
+
+export type GraphicIconName = keyof typeof GRAPHICS;
+
+export function GraphicIcon({
+  name,
+  size = 32,
+  className,
+  style,
+}: {
+  name: GraphicIconName;
+  size?: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      className={className ? `gi ${className}` : "gi"}
+      style={style}
+    >
+      {GRAPHICS[name]}
+    </svg>
+  );
+}

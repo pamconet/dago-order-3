@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, Suspense, useRef, useMemo, memo, type MouseEvent as ReactMouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Copy, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from "@/components/icons";
-import { LogoMark } from "@/components/logo";
+import { Check, Copy, Search, ArrowLeft, User, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ZoomIn, ZoomOut, GraphicIcon } from "@/components/icons";
+import { LogoMark, LogoWord } from "@/components/logo";
 import { formatNumber, formatUSD, roundToDecimals } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -478,9 +478,9 @@ function OrderPageContent() {
           depositAmount: depositKrw,
           calculatedAmount: actualCalculatedAmount,
           organization,
+          orderSite: process.env.NEXT_PUBLIC_ORDER_SITE,
           rate: exchangeData?.rate,
           multiplier: exchangeData?.multiplier,
-          orderSite: process.env.NEXT_PUBLIC_ORDER_SITE,
         }),
       });
 
@@ -1069,22 +1069,17 @@ function OrderPageContent() {
   // Get status color
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return '#8a5a00';
-      case 'approved': return '#1a7a3c';
-      case 'rejected': return '#c4262e';
+      case 'pending': return '#b97f00';
+      case 'approved': return '#008a23';
+      case 'rejected': return '#e0262d';
       case 'expired': return '#6b7280';
-      case 'deleted': return '#6b7280';
+      case 'deleted': return '#8e94a0';
       default: return '#6b7280';
     }
   };
 
   // Validation
   const isStep1Valid = customerName && email && depositorName && bankName && accountNumber && depositKrw > 0 && !depositAmountError && calculatedAmount > 0;
-
-  // 단계·화면이 바뀌면 맨 위(제목)부터 보이게 한다
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [mode, step]);
 
   if (isLoading) {
     return (
@@ -1108,43 +1103,14 @@ function OrderPageContent() {
     );
   }
 
-  // 화면 제목 (설명 줄은 두지 않는다: 제목이 이미 같은 말을 함)
-  const pageTitle =
-    mode === 'landing' ? t('header.subtitle')
-    : mode === 'status' ? (statusResult ? t('status.resultTitle') : t('status.title'))
-    : mode === 'myOrders' ? t('myOrders.title')
-    : step === 1 ? t('step1.title')
-    : step === 2 ? t('step2.title')
-    : t('step3.title');
-
-  // 왼쪽 칸 맨 위: 단계(입금 신청) 또는 돌아가기 + 제목
-  const pageHead = (
-    <div className="page-head">
-      {(mode === 'status' || mode === 'myOrders' || (mode === 'deposit' && step === 1)) && (
-        <button type="button" className="back-btn" onClick={handleBackToLanding}>
-          <ChevronLeft size={16} />
-          {t('status.backButton')}
-        </button>
-      )}
-      <h2 className="page-title">{pageTitle}</h2>
-      {mode === 'deposit' && (
-        <ol className="stepper">
-          {[t('step.enterInfo'), t('step.confirm'), t('step.complete')].map((label, i) => (
-            <li key={i} className={step > i ? 'is-reached' : ''} aria-current={step === i + 1 ? 'step' : undefined}>{label}</li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-
   return (
     <div className={`order-shell${largeText ? ' large-text' : ''}`}>
       {/* Site header: 서비스 이름 + 메뉴 + 큰 글씨 버튼 (거래소 이름·로고는 표시하지 않음) */}
       <header className="site-header">
         <div className="site-header-inner">
           <div className="brand">
-            <LogoMark size={24} />
-            <h1 className="header-title">{t('header.title')}</h1>
+            <LogoMark size={32} className="brand-mark" />
+            <h1 className="header-title"><LogoWord text={t('header.title')} /></h1>
           </div>
           <nav className="site-nav" aria-label={t('header.title')}>
             <button
@@ -1177,229 +1143,314 @@ function OrderPageContent() {
           </nav>
           <button
             type="button"
-            className="text-toggle"
+            className={`icon-btn${largeText ? ' is-on' : ''}`}
             onClick={() => setLargeText(!largeText)}
+            aria-label={largeText ? t('accessibility.normalText') : t('accessibility.largeText')}
             title={largeText ? t('accessibility.normalText') : t('accessibility.largeText')}
             aria-pressed={largeText}
           >
-            {largeText ? t('accessibility.normalText') : t('accessibility.largeText')}
+            {largeText ? <ZoomOut size={20} /> : <ZoomIn size={20} />}
           </button>
         </div>
       </header>
 
-      <main>
-      {/* Landing Page — 왼쪽 업무 선택, 오른쪽 진행 순서 */}
-      {mode === 'landing' && (
-        <div className="split">
-          <div className="split-main">
-            {pageHead}
-            <div className="menu">
-              {/* Deposit Request Button */}
-              <button type="button" className="menu-row is-primary" onClick={() => setMode('deposit')}>
-                <span>
-                  <strong>{t('landing.depositButton')}</strong>
-                  <span>{t('landing.depositDesc')}</span>
-                </span>
-                <ChevronRight size={20} />
-              </button>
-
-              {/* Status Check Button - Goes to My Orders first */}
+      <main className={`order-container${largeText ? ' large-text' : ''}`}>
+      {/* Page heading: 뒤로 가기 + 화면 제목 + 설명, 오른쪽에 단계 표시(입금 신청) / 주문번호 조회(신청 조회) */}
+      {mode !== 'landing' && (
+        <div className="page-head">
+          <div className="page-head-main">
+            {(mode === 'status' || mode === 'myOrders' || step === 1) && (
               <button
                 type="button"
-                className="menu-row"
-                onClick={() => {
-                  setMode('myOrders');
-                  if (email) {
-                    fetchMyOrders(1);
-                  }
-                }}
+                className="back-btn"
+                onClick={handleBackToLanding}
+                aria-label={t('status.backButton')}
+                title={t('status.backButton')}
               >
-                <span>
-                  <strong>{t('landing.statusButton')}</strong>
-                  <span>{t('landing.statusDesc')}</span>
-                </span>
-                <ChevronRight size={20} />
+                <ArrowLeft size={20} />
               </button>
+            )}
+            <div className="page-head-text">
+              <h2 className="page-title">
+                {mode === 'deposit'
+                  ? t('landing.depositButton')
+                  : mode === 'status'
+                    ? t('status.title')
+                    : t('myOrders.title')}
+              </h2>
+              <p className="page-desc">
+                {mode === 'deposit'
+                  ? t('landing.depositDesc')
+                  : mode === 'status'
+                    ? t('status.subtitle')
+                    : t('myOrders.subtitle')}
+              </p>
             </div>
           </div>
 
-          {/* 진행 순서 */}
-          <aside className="split-side">
-            <h3>{t('landing.guideTitle')}</h3>
-            <ol className="process">
+          {mode === 'deposit' && (
+            <ol className="stepper" aria-label="progress">
               {[
-                [t('step.enterInfo'), `${t('step1.bankSection')}, ${t('step1.depositAmount')}`],
-                [t('step.confirm'), t('step2.subtitle')],
-                [t('step.complete'), t('step2.processingTime')],
-              ].map(([label, desc], i) => (
-                <li key={i}>
-                  <strong>{label}</strong>
-                  <span>{desc}</span>
-                </li>
-              ))}
+                { n: 1, label: t('step.enterInfo') },
+                { n: 2, label: t('step.confirm') },
+                { n: 3, label: t('step.complete') },
+              ].map(({ n, label }) => {
+                const done = step > n || (n === 3 && step === 3);
+                return (
+                  <li
+                    key={n}
+                    className={`step ${done ? 'is-done' : step === n ? 'is-current' : ''}`}
+                    aria-current={step === n ? 'step' : undefined}
+                  >
+                    <span className="step-number">{done ? <Check size={13} strokeWidth={3} /> : n}</span>
+                    <span className="step-label">{label}</span>
+                  </li>
+                );
+              })}
             </ol>
-          </aside>
+          )}
+
+          {mode === 'myOrders' && (
+            <button type="button" className="head-action" onClick={() => setMode('status')}>
+              <Search size={16} />
+              {t('myOrders.searchByOrderNo')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Landing Page */}
+      {mode === 'landing' && (
+        <div className="landing">
+          <section className="hero">
+          <div className="hero-text">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="hero-art" src="/images/hero.png" alt="" width={720} height={494} />
+            <h2 className="hero-title">{t('landing.title')}</h2>
+            <p className="hero-desc">{t('header.subtitle')}</p>
+          </div>
+          <div className="landing-tiles">
+            {/* Deposit Request Button */}
+            <button type="button" className="landing-tile landing-tile--primary" onClick={() => setMode('deposit')}>
+              <span className="landing-tile-icon on-brand"><GraphicIcon name="deposit" size={32} /></span>
+              <span className="landing-tile-body">
+                <span className="landing-tile-title" style={{ display: 'block' }}>{t('landing.depositButton')}</span>
+                <span className="landing-tile-desc" style={{ display: 'block' }}>{t('landing.depositDesc')}</span>
+              </span>
+              <ChevronRight size={20} className="landing-tile-arrow" />
+            </button>
+
+            {/* Status Check Button - Goes to My Orders first */}
+            <button
+              type="button"
+              className="landing-tile"
+              onClick={() => {
+                setMode('myOrders');
+                if (email) {
+                  fetchMyOrders(1);
+                }
+              }}
+            >
+              <span className="landing-tile-icon"><GraphicIcon name="lookup" size={32} /></span>
+              <span className="landing-tile-body">
+                <span className="landing-tile-title" style={{ display: 'block' }}>{t('landing.statusButton')}</span>
+                <span className="landing-tile-desc" style={{ display: 'block' }}>{t('landing.statusDesc')}</span>
+              </span>
+              <ChevronRight size={20} className="landing-tile-arrow" />
+            </button>
+          </div>
+          </section>
+
+          {/* 진행 순서 */}
+          <ol className="process">
+            {[
+              { n: 1, icon: 'form' as const, label: t('step.enterInfo'), desc: t('step1.title') },
+              { n: 2, icon: 'confirm' as const, label: t('step.confirm'), desc: t('step2.title') },
+              { n: 3, icon: 'account' as const, label: t('step.complete'), desc: t('step3.depositInfoTitle') },
+            ].map(({ n, icon, label, desc }) => (
+              <li key={n} className="process-item">
+                <GraphicIcon name={icon} size={40} className="process-icon" />
+                <span className="process-text">
+                  <span className="process-title">{n}. {label}</span>
+                  <span className="process-desc">{desc}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
 
       {/* Status Check Page */}
       {mode === 'status' && (
-        <div className={`split${email ? '' : ' is-single'}`}>
-          <div className="split-main">
-          {pageHead}
+        <div className="narrow">
           {!statusResult ? (
-            <>
+            <div className="card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="status-art" src="/images/lookup.png" alt="" width={450} height={480} />
+
               <div className="form-field">
-                <label className="form-label" htmlFor="status-order-no">{t('status.orderNoLabel')}</label>
-                <div className="search-row">
-                  <input
-                    id="status-order-no"
-                    type="text"
-                    value={statusOrderNo}
-                    onChange={(e) => setStatusOrderNo(e.target.value)}
-                    placeholder={t('status.orderNoPlaceholder')}
-                    onKeyDown={(e) => e.key === 'Enter' && handleCheckStatus()}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleCheckStatus}
-                    disabled={isCheckingStatus || !statusOrderNo.trim()}
-                  >
-                    {isCheckingStatus ? t('status.checking') : t('status.checkButton')}
-                  </button>
-                </div>
+                <label className="form-label">{t('status.orderNoLabel')}</label>
+                <input
+                  type="text"
+                  value={statusOrderNo}
+                  onChange={(e) => setStatusOrderNo(e.target.value)}
+                  placeholder={t('status.orderNoPlaceholder')}
+                  onKeyDown={(e) => e.key === 'Enter' && handleCheckStatus()}
+                />
               </div>
 
               {statusError && (
-                <div className="alert alert-warning">{statusError}</div>
+                <div className="alert alert-warning" style={{ marginTop: 16 }}>
+                  {statusError}
+                </div>
               )}
-            </>
+
+              <button
+                className="btn btn-primary btn-full"
+                onClick={handleCheckStatus}
+                disabled={isCheckingStatus || !statusOrderNo.trim()}
+                style={{ marginTop: 24 }}
+              >
+                {isCheckingStatus ? t('status.checking') : t('status.checkButton')}
+              </button>
+
+              {/* My Orders Button */}
+              {email && (
+                <button
+                  className="btn btn-outline btn-full"
+                  onClick={handleMyOrdersClick}
+                  style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                >
+                  <User size={18} />
+                  {t('myOrders.button')}
+                </button>
+              )}
+            </div>
           ) : (
-            <>
-              <dl className="rows">
-                <div>
-                  <dt>{t('step3.orderNo')}</dt>
-                  <dd><strong>{statusResult.orderNo}</strong></dd>
+            <div className="card">
+              <h2 className="card-title" style={{ textAlign: 'center' }}>{t('status.resultTitle')}</h2>
+
+              <div className="summary-list">
+                <div className="summary-item">
+                  <span className="summary-label">{t('step3.orderNo')}</span>
+                  <span className="summary-value" style={{ fontWeight: 700 }}>{statusResult.orderNo}</span>
                 </div>
-                <div>
-                  <dt>{t('status.status')}</dt>
-                  <dd>
-                    <span
-                      className="status-badge"
-                      style={{
-                        color: getStatusColor(statusResult.status),
-                        backgroundColor: `${getStatusColor(statusResult.status)}15`,
-                      }}
-                    >
-                      {getStatusLabel(statusResult.status)}
-                    </span>
-                  </dd>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('status.status')}</span>
+                  <span
+                    className="summary-value"
+                    style={{
+                      fontWeight: 700,
+                      color: getStatusColor(statusResult.status),
+                      padding: '4px 12px',
+                      borderRadius: 4,
+                      backgroundColor: `${getStatusColor(statusResult.status)}15`
+                    }}
+                  >
+                    {getStatusLabel(statusResult.status)}
+                  </span>
                 </div>
+
                 {/* Remaining time for pending orders */}
                 {statusResult.status === 'pending' && (
-                  <div>
-                    <dt>{t('status.remainingTime')}</dt>
-                    <dd className={calculateRemainingTime(statusResult.createdAt).isExpired ? 'is-expired' : ''}>
+                  <div className="summary-item">
+                    <span className="summary-label">{t('status.remainingTime')}</span>
+                    <span
+                      className="summary-value"
+                      style={{
+                        fontWeight: 600,
+                        color: calculateRemainingTime(statusResult.createdAt).isExpired ? 'var(--danger)' : 'var(--muted)',
+                      }}
+                    >
                       {formatRemainingTime(statusResult.createdAt)}
-                    </dd>
+                    </span>
                   </div>
                 )}
-                <div>
-                  <dt>{t('step1.customerName')}</dt>
-                  <dd>{statusResult.customerName}</dd>
-                </div>
-                <div>
-                  <dt>{t('step1.depositAmount')}</dt>
-                  <dd className="is-num">₩ {formatNumber(statusResult.depositAmount)}</dd>
-                </div>
-                <div>
-                  <dt>{t('step1.calculatedAmount')}</dt>
-                  <dd className="is-num">$ {formatUSD(statusResult.calculatedAmount)}</dd>
-                </div>
-                <div>
-                  <dt>{t('status.requestedAt')}</dt>
-                  <dd>{new Date(statusResult.createdAt).toLocaleString()}</dd>
-                </div>
-              </dl>
 
-              <div className="main-actions">
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => {
-                    setStatusResult(null);
-                    setStatusOrderNo("");
-                  }}
-                >
-                  {t('status.newCheck')}
-                </button>
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.customerName')}</span>
+                  <span className="summary-value">{statusResult.customerName}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.depositAmount')}</span>
+                  <span className="summary-value">₩ {formatNumber(statusResult.depositAmount)}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.calculatedAmount')}</span>
+                  <span className="summary-value highlight">$ {formatUSD(statusResult.calculatedAmount)}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('status.requestedAt')}</span>
+                  <span className="summary-value">{new Date(statusResult.createdAt).toLocaleString()}</span>
+                </div>
               </div>
-            </>
-          )}
-          </div>
 
-          {/* My Orders Button */}
-          {email && (
-            <aside className="split-side">
-              <h3>{t('myOrders.title')}</h3>
-              <button type="button" className="btn btn-outline btn-full" onClick={handleMyOrdersClick}>
-                {t('myOrders.button')}
+              <button
+                className="btn btn-outline btn-full"
+                onClick={() => {
+                  setStatusResult(null);
+                  setStatusOrderNo("");
+                }}
+                style={{ marginTop: 24 }}
+              >
+                {t('status.newCheck')}
               </button>
-            </aside>
+            </div>
           )}
         </div>
       )}
 
-      {/* My Orders Page — 왼쪽 신청 내역, 오른쪽(휴대폰은 위) 조회 조건 */}
+      {/* My Orders Page */}
       {mode === 'myOrders' && (
-        <div className="split side-first">
-          <div className="split-head">{pageHead}</div>
-          <aside className="split-side">
-            {/* Date Filter */}
-            <h3>{t('myOrders.dateFilter')}</h3>
-            <div className="date-filter">
-              <div>
-                <label htmlFor="orders-from">{t('myOrders.dateFrom')}</label>
+        <div className="orders-page">
+
+          {/* Date Filter */}
+          <div className="date-filter">
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--ink-2)' }}>{t('myOrders.dateFilter')}</div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div style={{ flex: 1, minWidth: 120 }}>
+                <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 4 }}>{t('myOrders.dateFrom')}</label>
                 <input
-                  id="orders-from"
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                 />
               </div>
-              <div>
-                <label htmlFor="orders-to">{t('myOrders.dateTo')}</label>
+              <div style={{ flex: 1, minWidth: 120 }}>
+                <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 4 }}>{t('myOrders.dateTo')}</label>
                 <input
-                  id="orders-to"
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                 />
               </div>
-              <button type="button" className="btn btn-primary" onClick={handleApplyDateFilter}>
-                {t('myOrders.applyFilter')}
-              </button>
-              <button type="button" className="btn btn-outline" onClick={handleResetDateFilter}>
-                {t('myOrders.resetFilter')}
-              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="chip-btn" onClick={handleApplyDateFilter}>
+                  {t('myOrders.applyFilter')}
+                </button>
+                <button type="button" className="chip-btn secondary" onClick={handleResetDateFilter}>
+                  {t('myOrders.resetFilter')}
+                </button>
+              </div>
             </div>
-            <button type="button" className="text-link" onClick={() => setMode('status')}>
-              {t('myOrders.searchByOrderNo')}
-            </button>
-          </aside>
+          </div>
 
-          <div className="split-main">
           {/* Error Message */}
           {myOrdersError && (
-            <div className="alert alert-warning">{myOrdersError}</div>
+            <div className="alert alert-warning" style={{ marginBottom: 16 }}>
+              {myOrdersError}
+            </div>
           )}
 
           {/* Loading */}
           {isLoadingMyOrders && (
-            <div className="orders-empty">
-              <span className="spinner" />
-              <p>{t('common.loading')}</p>
+            <div style={{ textAlign: 'center', padding: 40 }}>
+              <div style={{ width: 32, height: 32, border: '3px solid var(--line)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 12px' }}></div>
+              <p style={{ color: 'var(--muted)', fontSize: 14 }}>{t('common.loading')}</p>
             </div>
           )}
 
@@ -1407,27 +1458,43 @@ function OrderPageContent() {
           {!isLoadingMyOrders && !myOrdersError && (
             <>
               {myOrders.length === 0 ? (
-                <div className="orders-empty">{t('myOrders.noOrders')}</div>
+                <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)' }}>
+                  <GraphicIcon name="empty" size={56} style={{ display: 'block', margin: '0 auto 12px' }} />
+                  {t('myOrders.noOrders')}
+                </div>
               ) : (
                 <>
-                  {/* Total Count */}
-                  <p className="orders-total">{t('myOrders.totalCount', { count: String(myOrdersTotal) })}</p>
-
-                  <div className="orders">
+                  {/* Orders Cards */}
+                  <div className="orders-grid">
                     {myOrders.map((order) => {
                       const isDeleted = order.status === 'deleted';
                       const isExpired = order.status === 'expired';
                       const isApproved = order.status === 'approved';
                       const isInactive = isDeleted || isExpired || isApproved;
-                      const remaining = calculateRemainingTime(order.createdAt);
                       return (
-                      <article key={order.orderNo} className={`my-orders-card${isInactive ? ' is-inactive' : ''}`}>
-                        {/* Order No & Status */}
-                        <div className="order-top">
-                          <strong className="order-no">{order.orderNo}</strong>
+                      <div
+                        key={order.orderNo}
+                        className="my-orders-card"
+                        style={{
+                          backgroundColor: isInactive ? 'var(--field)' : 'var(--surface)',
+                          border: isApproved ? '2px solid var(--primary)' : '1px solid var(--line)',
+                          borderRadius: 12,
+                          padding: largeText ? 20 : 16,
+                          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+                          opacity: isInactive ? 0.6 : 1,
+                        }}
+                      >
+                        {/* Card Header - Order No & Status */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                          <span className="order-no" style={{ fontWeight: 600, color: isInactive ? 'var(--faint)' : 'var(--primary)', fontSize: largeText ? 16 : 14 }}>{order.orderNo}</span>
                           <span
                             className="status-badge"
                             style={{
+                              display: 'inline-block',
+                              padding: largeText ? '6px 14px' : '4px 12px',
+                              borderRadius: 4,
+                              fontSize: largeText ? 14 : 12,
+                              fontWeight: 600,
                               color: getStatusColor(order.status),
                               backgroundColor: `${getStatusColor(order.status)}15`,
                             }}
@@ -1436,224 +1503,277 @@ function OrderPageContent() {
                           </span>
                         </div>
 
-                        {/* Amount · Date */}
-                        <dl className="order-figures">
+                        {/* Card Body - Amount Info */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 }}>
                           <div>
-                            <dt>{t('myOrders.table.amount')}</dt>
-                            <dd className="is-num">₩ {formatNumber(order.depositAmount)}</dd>
+                            <div className="amount-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)', marginBottom: 2 }}>{t('myOrders.table.amount')}</div>
+                            <div className="amount-value" style={{ fontSize: largeText ? 22 : 18, fontWeight: 700, color: isInactive ? 'var(--faint)' : 'var(--ink)' }}>₩ {formatNumber(order.depositAmount)}</div>
                           </div>
-                          <div>
-                            <dt>{t('step1.calculatedAmount')}</dt>
-                            <dd className="is-num">$ {formatUSD(order.calculatedAmount)}</dd>
+                          <div style={{ textAlign: 'right' }}>
+                            <div className="amount-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)', marginBottom: 2 }}>{t('step1.calculatedAmount')}</div>
+                            <div className="amount-value" style={{ fontSize: largeText ? 22 : 18, fontWeight: 700, color: isInactive ? 'var(--faint)' : 'var(--accent)' }}>$ {formatUSD(order.calculatedAmount)}</div>
                           </div>
-                          <div>
-                            <dt>{t('myOrders.table.date')}</dt>
-                            <dd>
-                              {new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </dd>
-                          </div>
-                        </dl>
+                        </div>
 
                         {/* Remaining time for pending orders */}
                         {order.status === 'pending' && (
-                          <p className={`remaining-time${remaining.isExpired ? ' is-expired' : ''}`}>
-                            {t('status.remainingTime')} <strong>{formatRemainingTime(order.createdAt)}</strong>
-                          </p>
+                          <div style={{
+                            marginBottom: 12,
+                            padding: largeText ? '10px 14px' : '8px 12px',
+                            backgroundColor: calculateRemainingTime(order.createdAt).isExpired ? 'var(--danger-bg)' : 'var(--field)',
+                            borderRadius: 8,
+                            border: `1px solid ${calculateRemainingTime(order.createdAt).isExpired ? 'var(--danger-line)' : 'var(--line)'}`
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)' }}>{t('status.remainingTime')}</span>
+                              <span className="remaining-time" style={{
+                                fontSize: largeText ? 16 : 14,
+                                fontWeight: 600,
+                                color: calculateRemainingTime(order.createdAt).isExpired ? 'var(--danger)' : 'var(--muted)'
+                              }}>
+                                {formatRemainingTime(order.createdAt)}
+                              </span>
+                            </div>
+                          </div>
                         )}
 
                         {/* Assigned Bank Account for pending orders */}
                         {order.status === 'pending' && order.assignedBankAccount && (
-                          <div className="pay">
-                            <h4>{t('myOrders.depositAccount')}</h4>
-                            <dl className="rows">
-                              <div>
-                                <dt>{t('step3.accountBank')}</dt>
-                                <dd>{order.assignedBankAccount.bankName}</dd>
+                          <div style={{
+                            marginBottom: 12,
+                            padding: largeText ? '14px' : '12px',
+                            backgroundColor: 'var(--primary-soft)',
+                            borderRadius: 8,
+                            border: '1px solid var(--primary-line)'
+                          }}>
+                            <div style={{ fontSize: largeText ? 14 : 12, color: 'var(--primary)', fontWeight: 600, marginBottom: 8 }}>
+                              {t('myOrders.depositAccount')}
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: largeText ? 6 : 4 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span className="bank-info-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)' }}>{t('step3.accountBank')}</span>
+                                <span className="bank-info-value" style={{ fontSize: largeText ? 15 : 13, color: 'var(--ink)', fontWeight: 500 }}>{order.assignedBankAccount.bankName}</span>
                               </div>
-                              <div>
-                                <dt>{t('step3.accountNumber')}</dt>
-                                <dd className="is-copy">
-                                  <strong className="bank-account-number">{order.assignedBankAccount.accountNumber}</strong>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span className="bank-info-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)' }}>{t('step3.accountNumber')}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <span className="bank-account-number" style={{ fontSize: largeText ? 20 : 16, color: 'var(--ink)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{order.assignedBankAccount.accountNumber}</span>
                                   <button
-                                    type="button"
-                                    className="copy-btn is-main"
                                     onClick={() => handleCopyMyOrderAccount(order.orderNo, order.assignedBankAccount!.accountNumber)}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      padding: '4px 8px',
+                                      border: 'none',
+                                      borderRadius: 4,
+                                      backgroundColor: copiedMyOrderAccount === order.orderNo ? 'var(--success-bg)' : 'var(--surface)',
+                                      color: copiedMyOrderAccount === order.orderNo ? 'var(--success)' : 'var(--ink-2)',
+                                      cursor: 'pointer',
+                                      fontSize: largeText ? 13 : 11,
+                                      fontWeight: 500,
+                                      transition: 'all 0.2s'
+                                    }}
                                     title={t('step3.copyAccount')}
                                   >
-                                    {copiedMyOrderAccount === order.orderNo ? t('step3.copied') : t('step3.copyAccount')}
+                                    {copiedMyOrderAccount === order.orderNo ? (
+                                      <>
+                                        <Check size={largeText ? 14 : 12} />
+                                        <span>{t('step3.copied')}</span>
+                                      </>
+                                    ) : (
+                                      <Copy size={largeText ? 14 : 12} />
+                                    )}
                                   </button>
-                                </dd>
+                                </div>
                               </div>
-                              <div>
-                                <dt>{t('step3.accountHolder')}</dt>
-                                <dd>{order.assignedBankAccount.accountHolder}</dd>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span className="bank-info-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--muted)' }}>{t('step3.accountHolder')}</span>
+                                <span className="bank-info-value" style={{ fontSize: largeText ? 15 : 13, color: 'var(--ink)', fontWeight: 500 }}>{order.assignedBankAccount.accountHolder}</span>
                               </div>
-                            </dl>
-                            {/* 받는분 표기 지정 번호 — 약관 동의가 필요한 신청에만 표시 */}
-                            {memoCodeFor(order.depositAmount) && (
-                              <RecipientMemoBox code={memoCodeFor(order.depositAmount)!} largeText={largeText} />
-                            )}
+                              {/* 받는분 표기 지정 번호 — 약관 동의가 필요한 신청에만 표시 */}
+                              {memoCodeFor(order.depositAmount) && (
+                                <RecipientMemoBox code={memoCodeFor(order.depositAmount)!} largeText={largeText} style={{ marginTop: 6 }} />
+                              )}
+                            </div>
                           </div>
                         )}
-                      </article>
+
+                        {/* Card Footer - Date */}
+                        <div style={{ borderTop: '1px solid var(--field)', paddingTop: largeText ? 12 : 10 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span className="date-label" style={{ fontSize: largeText ? 14 : 12, color: 'var(--faint)' }}>{t('myOrders.table.date')}</span>
+                            <span className="date-value" style={{ fontSize: largeText ? 15 : 13, color: 'var(--muted)' }}>
+                              {new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                       );
                     })}
                   </div>
 
                   {/* Pagination */}
                   {myOrdersTotalPages > 1 && (
-                    <div className="pager">
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 24 }}>
                       <button
-                        type="button"
-                        className="btn btn-outline"
                         onClick={() => handlePageChange(myOrdersPage - 1)}
                         disabled={myOrdersPage <= 1}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 4,
+                          padding: '8px 12px', border: '1px solid var(--line-strong)', borderRadius: 6,
+                          backgroundColor: myOrdersPage <= 1 ? 'var(--field)' : 'white',
+                          color: myOrdersPage <= 1 ? 'var(--faint)' : 'var(--ink-2)',
+                          cursor: myOrdersPage <= 1 ? 'not-allowed' : 'pointer'
+                        }}
                       >
+                        <ChevronLeft size={16} />
                         {t('myOrders.pagination.prev')}
                       </button>
-                      <span>
+                      <span style={{ fontSize: 14, color: 'var(--muted)' }}>
                         {t('myOrders.pagination.page', { current: String(myOrdersPage), total: String(myOrdersTotalPages) })}
                       </span>
                       <button
-                        type="button"
-                        className="btn btn-outline"
                         onClick={() => handlePageChange(myOrdersPage + 1)}
                         disabled={myOrdersPage >= myOrdersTotalPages}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 4,
+                          padding: '8px 12px', border: '1px solid var(--line-strong)', borderRadius: 6,
+                          backgroundColor: myOrdersPage >= myOrdersTotalPages ? 'var(--field)' : 'white',
+                          color: myOrdersPage >= myOrdersTotalPages ? 'var(--faint)' : 'var(--ink-2)',
+                          cursor: myOrdersPage >= myOrdersTotalPages ? 'not-allowed' : 'pointer'
+                        }}
                       >
                         {t('myOrders.pagination.next')}
+                        <ChevronRight size={16} />
                       </button>
                     </div>
                   )}
+
+                  {/* Total Count */}
+                  <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: 'var(--muted)' }}>
+                    {t('myOrders.totalCount', { count: String(myOrdersTotal) })}
+                  </div>
                 </>
               )}
             </>
           )}
-          </div>
         </div>
       )}
 
-      {/* Deposit Flow */}
+      {/* Deposit Flow - Stepper */}
       {mode === 'deposit' && (
         <>
-      {/* Step 1: Enter Deposit Information — 왼쪽 입력, 오른쪽 금액 + 다음 단계 */}
+      {/* Step 1: Enter Deposit Information — 왼쪽 입력 카드들, 오른쪽 금액 요약 + 다음 단계 */}
       {step === 1 && (
-        <div className="split">
-        <div className="split-main">
-          {pageHead}
-
-          {/* 이름·이메일은 화면에 나오지 않으므로, 링크에 정보가 없어 진행할 수 없을 때 이유를 알려 준다 */}
-          {(!customerName || !email) && (
-            <div className="alert alert-warning">{t('myOrders.error.noUserInfo')}</div>
-          )}
-
+        <div className="flow-grid">
+        <div className="flow-main">
           {/* Bank Information Section */}
-          <section className="form-section">
-            <h3>{t('step1.bankSection')}</h3>
+          <div className="card form-section">
+            <h3 className="section-title">{t('step1.bankSection')}</h3>
 
+            <div className="field-row">
             {/* Depositor Name */}
             <div className="form-field">
-              <label className="form-label" htmlFor="depositor-name">{t('step1.depositorName')}</label>
+              <label className="form-label">{t('step1.depositorName')}</label>
               <input
-                id="depositor-name"
                 type="text"
                 value={depositorName}
                 onChange={(e) => setDepositorName(e.target.value)}
+                placeholder={t('step1.depositorNamePlaceholder')}
                 maxLength={20}
-                aria-describedby="depositor-name-hint"
               />
-              <p className="form-hint" id="depositor-name-hint">{t('step1.depositorNameHint')}</p>
+              <p className="form-hint">{t('step1.depositorNameHint')}</p>
             </div>
 
-            <div className="field-row">
             {/* Bank Name */}
             <div className="form-field">
-              <label className="form-label" htmlFor="bank-name">{t('step1.bankName')}</label>
+              <label className="form-label">{t('step1.bankName')}</label>
               <input
-                id="bank-name"
                 type="text"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
+                placeholder={t('step1.bankNamePlaceholder')}
                 maxLength={20}
               />
+            </div>
             </div>
 
             {/* Account Number */}
             <div className="form-field">
-              <label className="form-label" htmlFor="account-number">{t('step1.accountNumber')}</label>
+              <label className="form-label">{t('step1.accountNumber')}</label>
               <input
-                id="account-number"
                 type="text"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
+                placeholder={t('step1.accountNumberPlaceholder')}
                 maxLength={30}
               />
             </div>
-            </div>
-          </section>
+          </div>
 
-          {/* Deposit Amount */}
-          <section className="form-section">
-            <div className="form-field">
-              <label className="form-label is-title" htmlFor="deposit-amount">{t('step1.depositAmount')} (KRW)</label>
-              {amountSettings.amountInputMode === 'legacy' ? (
-                /* 기존 방식 (어드민에서 만원/원 단위 방식으로 전환하기 전까지 그대로 유지) */
-                <input
-                  id="deposit-amount"
-                  type="number"
-                  value={depositAmount}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value.length <= 10) {
-                      setDepositAmount(value);
-                    }
-                  }}
-                  placeholder="0"
-                  min="0"
-                />
-              ) : (
-                <DepositAmountInput
-                  id="deposit-amount"
-                  value={depositAmount}
-                  onChange={setDepositAmount}
-                  settings={amountSettings}
-                />
-              )}
-            </div>
+          {/* Deposit Amount — 신규 입력 방식(만원/원 단위)에서는 입금 금액과 환산 금액을 세로로 배치 */}
+          <div className="card form-section">
+              <div className="form-field">
+                <label className="form-label" htmlFor="deposit-amount">{t('step1.depositAmount')} (KRW)</label>
+                {amountSettings.amountInputMode === 'legacy' ? (
+                  /* 기존 방식 (어드민에서 만원/원 단위 방식으로 전환하기 전까지 그대로 유지) */
+                  <input
+                    id="deposit-amount"
+                    type="number"
+                    value={depositAmount}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= 10) {
+                        setDepositAmount(value);
+                      }
+                    }}
+                    placeholder="0"
+                    min="0"
+                  />
+                ) : (
+                  <DepositAmountInput
+                    id="deposit-amount"
+                    value={depositAmount}
+                    onChange={setDepositAmount}
+                    settings={amountSettings}
+                  />
+                )}
+              </div>
+
 
             {/* Amount Warnings — 어드민 안내 문구(HTML)가 설정되어 있으면 그대로 렌더링, 없으면 기본 문구 */}
             {amountSettings.amountNoticeHtml ? (
-              <div className="amount-warnings amount-notice-html">
+              <div className="amount-warnings amount-notice-html" style={{ marginTop: 12 }}>
                 <TermsHtmlContent html={amountSettings.amountNoticeHtml} fontSize={largeText ? 16 : 14} />
               </div>
             ) : (
-            <div className="amount-warnings">
+            <div className="amount-warnings" style={{ marginTop: 12, fontSize: 12, color: 'var(--muted)', lineHeight: 1.6 }}>
               {/* 한도 안내 줄: legacy 는 기존 문구 그대로, 신규 모드는 "입금 한도 사용" ON 일 때만 표시 */}
               {(amountSettings.amountInputMode === 'legacy' || amountSettings.depositLimitEnabled) && (
-                <p className="is-strong">{amountSettings.amountInputMode === 'legacy' ? t('step1.depositLimitLegacy') : t('step1.depositLimit', { amount: formatNumber(amountSettings.depositMaxAmount) })}</p>
+                <p style={{ marginBottom: 8, fontSize: 16, fontWeight: 700, color: 'var(--danger)' }}>• {amountSettings.amountInputMode === 'legacy' ? t('step1.depositLimitLegacy') : t('step1.depositLimit', { amount: formatNumber(amountSettings.depositMaxAmount) })}</p>
               )}
-              <p className="is-strong">{t('step1.amountWarning1')}</p>
-              <p>{t('step1.amountWarning2')}</p>
-              <p>{t('step2.processingTime')}</p>
+              <p style={{ marginBottom: 8, fontSize: 16, fontWeight: 700, color: 'var(--danger)' }}>• {t('step1.amountWarning1')}</p>
+              <p style={{ marginBottom: 4 }}>• {t('step1.amountWarning2')}</p>
+              <p>• {t('step2.processingTime')}</p>
             </div>
             )}
-          </section>
+          </div>
+
         </div>
 
-        {/* 금액 + 다음 단계 (넓은 화면: 따라 내려옴) */}
-        <aside className="split-side">
-          <div className="side-stick">
-            <dl className="totals">
-              <div>
-                <dt>{t('step1.depositAmount')}</dt>
-                <dd>₩ {formatNumber(depositKrw)}</dd>
-              </div>
-              <div className="is-total">
-                <dt>{t('step1.estimatedAmount')} (USD)</dt>
-                <dd>$ {calculatedAmount > 0 ? formatUSD(calculatedAmount) : '0.00'}</dd>
-              </div>
-            </dl>
+        {/* 금액 요약 + 다음 단계 (넓은 화면: 오른쪽에 따라 내려옴) */}
+        <aside className="flow-aside">
+          <div className="summary-card">
+            <div className="summary-card-row">
+              <span>{t('step1.depositAmount')}</span>
+              <strong>₩ {formatNumber(depositKrw)}</strong>
+            </div>
+            <div className="summary-card-row is-total">
+              <span>{t('step1.estimatedAmount')}</span>
+              <strong className="usd">$ {calculatedAmount > 0 ? formatUSD(calculatedAmount) : '0.00'}</strong>
+            </div>
             <button
-              type="button"
               className="btn btn-primary btn-full"
               onClick={handleGoToStep2}
               disabled={!isStep1Valid || isCalculating}
@@ -1665,34 +1785,36 @@ function OrderPageContent() {
         </div>
       )}
 
-      {/* Step 2: Confirm Deposit Information — 왼쪽 확인 정보·약관, 오른쪽 금액 + 신청하기 */}
+      {/* Step 2: Confirm Deposit Information — 왼쪽 확인 정보·약관, 오른쪽 금액 요약 + 신청하기 */}
       {step === 2 && (
         <>
-        <div className="split">
-        <div className="split-main">
-          {pageHead}
-          <dl className="rows">
-            <div>
-              <dt>{t('step1.customerName')}</dt>
-              <dd>{customerName}</dd>
-            </div>
-            <div>
-              <dt>{t('step1.email')}</dt>
-              <dd>{email}</dd>
-            </div>
-            <div>
-              <dt>{t('step1.depositorName')}</dt>
-              <dd>{depositorName}</dd>
-            </div>
-            <div>
-              <dt>{t('step1.bankName')}</dt>
-              <dd>{bankName}</dd>
-            </div>
-            <div>
-              <dt>{t('step1.accountNumber')}</dt>
-              <dd>{accountNumber}</dd>
-            </div>
-          </dl>
+        <div className="flow-grid">
+        <div className="flow-main">
+          <div className="card">
+            <h3 className="section-title">{t('step2.title')}</h3>
+            <dl className="info-grid">
+              <div className="info-item">
+                <dt>{t('step1.customerName')}</dt>
+                <dd>{customerName}</dd>
+              </div>
+              <div className="info-item">
+                <dt>{t('step1.email')}</dt>
+                <dd>{email}</dd>
+              </div>
+              <div className="info-item">
+                <dt>{t('step1.depositorName')}</dt>
+                <dd>{depositorName}</dd>
+              </div>
+              <div className="info-item">
+                <dt>{t('step1.bankName')}</dt>
+                <dd>{bankName}</dd>
+              </div>
+              <div className="info-item info-item--wide">
+                <dt>{t('step1.accountNumber')}</dt>
+                <dd>{accountNumber}</dd>
+              </div>
+            </dl>
+          </div>
 
           {/* Terms Agreement Box - inline 모드에서만 표시 (popup 모드는 신청하기 클릭 시 팝업) */}
           {terms.length > 0 && termsDisplayMode !== 'popup' && (
@@ -1702,20 +1824,17 @@ function OrderPageContent() {
           )}
         </div>
 
-        <aside className="split-side">
-          <div className="side-stick">
-            <dl className="totals">
-              <div>
-                <dt>{t('step1.depositAmount')}</dt>
-                <dd>₩ {formatNumber(depositKrw)}</dd>
-              </div>
-              <div className="is-total">
-                <dt>{t('step1.calculatedAmount')}</dt>
-                <dd>$ {formatUSD(actualCalculatedAmount)}</dd>
-              </div>
-            </dl>
+        <aside className="flow-aside">
+          <div className="summary-card">
+            <div className="summary-card-row">
+              <span>{t('step1.depositAmount')}</span>
+              <strong>₩ {formatNumber(depositKrw)}</strong>
+            </div>
+            <div className="summary-card-row is-total">
+              <span>{t('step1.calculatedAmount')}</span>
+              <strong className="usd">$ {formatUSD(actualCalculatedAmount)}</strong>
+            </div>
             <button
-              type="button"
               className="btn btn-primary btn-full"
               onClick={handleSubmitClick}
               disabled={
@@ -1725,7 +1844,7 @@ function OrderPageContent() {
             >
               {isSubmitting ? t('step2.processing') : t('step2.submitButton')}
             </button>
-            <button type="button" className="btn btn-outline btn-full" onClick={() => setStep(1)}>
+            <button className="btn btn-outline btn-full" onClick={() => setStep(1)}>
               {t('step2.prevButton')}
             </button>
           </div>
@@ -1906,132 +2025,161 @@ function OrderPageContent() {
         </>
       )}
 
-      {/* Step 3: Request Complete — 왼쪽 주문번호·입금하실 계좌, 오른쪽 신청 내역 */}
+      {/* Step 3: Request Complete — 위 완료 띠(주문번호), 왼쪽 입금하실 계좌, 오른쪽 신청 내역 */}
       {step === 3 && (
-        <div className="split">
-          <div className="split-main">
-            {pageHead}
-
+        <>
+          <section className="done-banner">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="done-art" src="/images/done.png" alt="" width={480} height={468} />
+            <div className="done-text">
+              <h2 className="complete-title">{t('step3.title')}</h2>
+              <p className="complete-subtitle">{t('step3.subtitle')}</p>
+            </div>
             <div className="done-order">
-              <span>{t('step3.orderNo')}</span>
-              <strong>{orderNo}</strong>
-              <button type="button" className="copy-btn" onClick={handleCopyOrderNo} title={t('step3.copyOrderNo')}>
-                {copied ? t('step3.copied') : t('step3.copyAccount')}
-              </button>
-              <p>{t('step3.orderNoHint')}</p>
+              <span className="done-order-label">{t('step3.orderNo')}</span>
+              <div className="done-order-row">
+                <span className="done-order-no">{orderNo}</span>
+                <button className="copy-btn" onClick={handleCopyOrderNo} title={t('step3.copyOrderNo')}>
+                  {copied ? <Check size={14} style={{ color: 'var(--success)' }} /> : <Copy size={14} />}
+                  {copied && <span style={{ color: 'var(--success)' }}>{t('step3.copied')}</span>}
+                </button>
+              </div>
+              <p className="done-order-hint">{t('step3.orderNoHint')}</p>
             </div>
+          </section>
 
-            {/* NSDC Deposit Account Info */}
-            {nsdcAccount && (
-              <section className="pay is-main">
-                <h3>{t('step3.depositInfoTitle')}</h3>
-                <dl className="rows">
-                  <div>
-                    <dt>{t('step3.accountBank')}</dt>
-                    <dd>{nsdcAccount.bankName}</dd>
+          <div className="done-grid">
+            <div className="done-main">
+              {/* NSDC Deposit Account Info - Separate Block */}
+              {nsdcAccount && (
+                <div className="deposit-panel">
+                  <div className="deposit-panel-title">
+                    <GraphicIcon name="bank" size={24} />
+                    <span>{t('step3.depositInfoTitle')}</span>
                   </div>
-                  <div>
-                    <dt>{t('step3.accountNumber')}</dt>
-                    <dd className="is-copy">
-                      <strong className="pay-number">{nsdcAccount.accountNumber}</strong>
-                      <button type="button" className="copy-btn is-main" onClick={handleCopyAccount} title={t('step3.copyAccount')}>
-                        {copiedAccount ? t('step3.copied') : t('step3.copyAccount')}
-                      </button>
-                    </dd>
+
+                  <div className="deposit-panel-row">
+                    <span className="deposit-panel-label">{t('step3.accountBank')}</span>
+                    <span className="deposit-panel-value">{nsdcAccount.bankName}</span>
                   </div>
-                  <div>
-                    <dt>{t('step3.accountHolder')}</dt>
-                    <dd>{nsdcAccount.accountHolder}</dd>
+
+                  <div className="deposit-panel-number">
+                    <div>
+                      <span className="deposit-panel-label" style={{ display: 'block', marginBottom: 4 }}>{t('step3.accountNumber')}</span>
+                      <strong style={{ fontSize: largeText ? 30 : undefined }}>{nsdcAccount.accountNumber}</strong>
+                    </div>
+                    <button type="button" className="copy-btn" onClick={handleCopyAccount} title={t('step3.copyAccount')}>
+                      {copiedAccount ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedAccount ? t('step3.copied') : t('step3.copyAccount')}</span>
+                    </button>
                   </div>
+
+                  <div className="deposit-panel-row">
+                    <span className="deposit-panel-label">{t('step3.accountHolder')}</span>
+                    <span className="deposit-panel-value">{nsdcAccount.accountHolder}</span>
+                  </div>
+
                   {/* 입금해야 할 금액 (신청한 원화 금액) */}
-                  <div>
-                    <dt>{t('step1.depositAmount')}</dt>
-                    <dd><strong className="pay-amount">₩ {formatNumber(depositKrw)}</strong></dd>
+                  <div className="deposit-panel-row">
+                    <span className="deposit-panel-label">{t('step1.depositAmount')}</span>
+                    <strong className="deposit-panel-amount">₩ {formatNumber(depositKrw)}</strong>
                   </div>
-                </dl>
 
-                {/* 받는분 표기 지정 번호 — 약관 동의가 필요한 신청에만 표시 (은행 앱 받는분 표기 칸에 입력) */}
-                {memoCodeFor(depositKrw) && (
-                  <RecipientMemoBox code={memoCodeFor(depositKrw)!} largeText={largeText} />
-                )}
-              </section>
-            )}
+                  {/* 받는분 표기 지정 번호 — 약관 동의가 필요한 신청에만 표시 (은행 앱 받는분 표기 칸에 입력) */}
+                  {memoCodeFor(depositKrw) && (
+                    <RecipientMemoBox code={memoCodeFor(depositKrw)!} largeText={largeText} />
+                  )}
+                </div>
+              )}
 
-            {/* Danal PG redirect button (shown when account auto-assignment is OFF) */}
-            {!nsdcAccount && danalRedirectUrl && (
-              <button
-                type="button"
-                className="btn btn-primary btn-full"
-                onClick={() => { window.location.href = danalRedirectUrl; }}
-              >
-                {t('step3.danalButton')}
-              </button>
-            )}
+              {/* Danal PG redirect button (shown when account auto-assignment is OFF) */}
+              {!nsdcAccount && danalRedirectUrl && (
+                <button
+                  className="btn btn-primary btn-full"
+                  onClick={() => { window.location.href = danalRedirectUrl; }}
+                  style={{ height: 52, fontSize: largeText ? 18 : 16, fontWeight: 700 }}
+                >
+                  {t('step3.danalButton')}
+                </button>
+              )}
 
-            {/* Combined Notice Block — 5분 제한만 노란 경고, 나머지는 일반 안내 */}
-            <p className="alert alert-warning is-strong">{t('step3.paymentWarning')}</p>
-            <div className="amount-warnings">
-              <p>{t('step3.approvalInfo')}</p>
-              <p>{t('step3.consentNotice')}</p>
+              {/* Combined Notice Block */}
+              <div className="notice-box">
+                <p>• {t('step3.paymentWarning')}</p>
+                <p>• {t('step3.approvalInfo')}</p>
+                <p>• {t('step3.consentNotice')}</p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="done-actions">
+                <button className="btn btn-primary" onClick={handleNewOrder}>
+                  {t('step3.newRequestButton')}
+                </button>
+                <button className="btn btn-outline" onClick={handleBackToLanding}>
+                  {t('step3.homeButton')}
+                </button>
+              </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="main-actions">
-              <button type="button" className="btn btn-outline" onClick={handleNewOrder}>
-                {t('step3.newRequestButton')}
-              </button>
-              <button type="button" className="btn btn-outline" onClick={handleBackToLanding}>
-                {t('step3.homeButton')}
-              </button>
-            </div>
-          </div>
-
-          {/* Request Details */}
-          <aside className="split-side">
-            <h3>{t('step3.detailsTitle')}</h3>
-            <dl className="rows is-side">
-              {/* Real-time Status Display */}
-              <div>
-                <dt>{t('status.status')}</dt>
-                <dd>
+            {/* Request Details */}
+            <aside className="card done-aside">
+              <div className="summary-list">
+                {/* Real-time Status Display */}
+                <div className="summary-item">
+                  <span className="summary-label">{t('status.status')}</span>
                   <span
                     className="status-badge"
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '4px 10px',
+                      fontSize: largeText ? 14 : 12,
+                      fontWeight: 600,
                       color: getStatusColor(currentOrderStatus || 'pending'),
                       backgroundColor: `${getStatusColor(currentOrderStatus || 'pending')}15`,
                     }}
                   >
+                    {currentOrderStatus === 'pending' && (
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#e8a300', animation: 'pulse 2s infinite' }} />
+                    )}
                     {getStatusLabel(currentOrderStatus || 'pending')}
                   </span>
-                </dd>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.customerName')}</span>
+                  <span className="summary-value">{customerName}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.email')}</span>
+                  <span className="summary-value">{email}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.depositorName')}</span>
+                  <span className="summary-value">{depositorName}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.bankName')}</span>
+                  <span className="summary-value">{bankName}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.accountNumber')}</span>
+                  <span className="summary-value">{accountNumber}</span>
+                </div>
+
+                <div className="summary-item">
+                  <span className="summary-label">{t('step1.calculatedAmount')}</span>
+                  <span className="summary-value highlight">$ {formatUSD(actualCalculatedAmount)}</span>
+                </div>
               </div>
-              <div>
-                <dt>{t('step1.customerName')}</dt>
-                <dd>{customerName}</dd>
-              </div>
-              <div>
-                <dt>{t('step1.email')}</dt>
-                <dd>{email}</dd>
-              </div>
-              <div>
-                <dt>{t('step1.depositorName')}</dt>
-                <dd>{depositorName}</dd>
-              </div>
-              <div>
-                <dt>{t('step1.bankName')}</dt>
-                <dd>{bankName}</dd>
-              </div>
-              <div>
-                <dt>{t('step1.accountNumber')}</dt>
-                <dd>{accountNumber}</dd>
-              </div>
-              <div>
-                <dt>{t('step1.calculatedAmount')}</dt>
-                <dd className="is-num">$ {formatUSD(actualCalculatedAmount)}</dd>
-              </div>
-            </dl>
-          </aside>
-        </div>
+            </aside>
+          </div>
+        </>
       )}
         </>
       )}
@@ -2041,7 +2189,13 @@ function OrderPageContent() {
       {/* Footer */}
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <p>{t('footer.service')}<br />{t('footer.contact')}</p>
+          <div className="footer-text">
+            <p className="footer-service">
+              <LogoMark size={20} className="footer-mark" />
+              <span>{t('footer.service')}</span>
+            </p>
+            <p>{t('footer.contact')}</p>
+          </div>
           <LanguageSelector />
         </div>
       </footer>
