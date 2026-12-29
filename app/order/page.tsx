@@ -480,6 +480,7 @@ function OrderPageContent() {
           organization,
           rate: exchangeData?.rate,
           multiplier: exchangeData?.multiplier,
+          orderSite: process.env.NEXT_PUBLIC_ORDER_SITE,
         }),
       });
 
