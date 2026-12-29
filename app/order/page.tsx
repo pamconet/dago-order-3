@@ -1081,6 +1081,11 @@ function OrderPageContent() {
   // Validation
   const isStep1Valid = customerName && email && depositorName && bankName && accountNumber && depositKrw > 0 && !depositAmountError && calculatedAmount > 0;
 
+  // 단계·화면이 바뀌면 맨 위(제목)부터 보이게 한다
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [mode, step]);
+
   if (isLoading) {
     return (
       <div className="order-container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
